@@ -83,6 +83,11 @@ const About: FC = () => {
                 <ResourceLink icon={mdiGithub} href={repo}>
                   {t('common.content.about.repository')}
                 </ResourceLink>
+                {import.meta.env.VITE_APP_GIT_NAME === 'multiport' && (
+                  <ResourceLink icon={mdiGithub} href={'https://github.com/sibeix/GZCTF/tree/' + sha}>
+                    sibeix/GZCTF · {shortSha}
+                  </ResourceLink>
+                )}
                 <ResourceLink
                   icon={mdiScaleBalance}
                   href="https://www.gnu.org/licenses/agpl-3.0.html"

@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Séparez jusqu’à 15 ports par des virgules ou des espaces. Laissez vide pour un seul port. Les changements concernent les nouvelles instances.",
+          "invalid": "Utilisez des entiers distincts de 1 à 65535, sans le port principal.",
+          "label": "Ports TCP supplémentaires"
+        },
         "attachment": {
           "clear": {
             "description": "Êtes-vous sûr de vouloir supprimer la pièce jointe de ce défi ?",

@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Separate up to 15 ports with commas or spaces. Leave blank for a single port. Changes apply to new instances.",
+          "invalid": "Use unique integers from 1 to 65535, excluding the primary port.",
+          "label": "Additional TCP ports"
+        },
         "attachment": {
           "clear": {
             "description": "Are you sure you want to remove the attachment of this challenge?",

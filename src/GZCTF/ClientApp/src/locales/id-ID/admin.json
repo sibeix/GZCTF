@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Pisahkan hingga 15 port dengan koma atau spasi. Kosongkan untuk satu port. Perubahan berlaku untuk instans baru.",
+          "invalid": "Gunakan bilangan bulat unik 1–65535 selain port utama.",
+          "label": "Port TCP tambahan"
+        },
         "attachment": {
           "clear": {
             "description": "Apakah kamu yakin ingin menghapus lampiran tantangan ini?",

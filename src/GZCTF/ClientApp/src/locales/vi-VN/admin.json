@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Nhập tối đa 15 cổng, cách nhau bằng dấu phẩy hoặc khoảng trắng. Để trống nếu chỉ dùng cổng chính. Thay đổi áp dụng cho phiên mới.",
+          "invalid": "Dùng các số nguyên khác nhau từ 1 đến 65535, không gồm cổng chính.",
+          "label": "Cổng TCP bổ sung"
+        },
         "attachment": {
           "clear": {
             "description": "Bạn có chắc muốn gỡ bỏ tệp đính kèm của thử thách này?",

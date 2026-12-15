@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Bis zu 15 Ports durch Kommas oder Leerzeichen trennen. Leer lassen für einen einzelnen Port. Änderungen gelten für neue Instanzen.",
+          "invalid": "Ganze Zahlen von 1 bis 65535 ohne Duplikate und ohne den Hauptport eingeben.",
+          "label": "Zusätzliche TCP-Ports"
+        },
         "attachment": {
           "clear": {
             "description": "Sind Sie sicher, dass Sie den Anhang dieser Herausforderung entfernen möchten?",

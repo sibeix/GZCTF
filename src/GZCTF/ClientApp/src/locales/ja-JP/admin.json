@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "最大 15 個までカンマまたは空白で区切ります。空欄の場合はメインポートのみ使用します。変更は新しいインスタンスに適用されます。",
+          "invalid": "1～65535 の整数を入力してください。メインポートを含め重複はできません。",
+          "label": "追加の TCP ポート"
+        },
         "attachment": {
           "clear": {
             "description": "このチャレンジのアタッチメントを削除しても良いですか？",

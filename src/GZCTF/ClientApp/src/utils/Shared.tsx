@@ -558,10 +558,11 @@ export const TaskStatusColorMap = new Map<TaskStatus | null, string>([
   [null, 'gray'],
 ])
 
-export const getProxyUrl = (guid: string, isPreview: boolean = false) => {
+export const getProxyUrl = (guid: string, isPreview: boolean = false, port?: number) => {
   const protocol = window.location.protocol.replace('http', 'ws')
+  const query = port ? '?port=' + port : ''
   const api = isPreview ? 'api/proxy/noinst' : 'api/proxy'
-  return `${protocol}//${window.location.host}/${api}/${guid}`
+  return `${protocol}//${window.location.host}/${api}/${guid}${query}`
 }
 
 export const HunamizeSize = (size: number) => {

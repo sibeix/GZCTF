@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "Separa hasta 15 puertos con comas o espacios. Deja el campo vacío para un solo puerto. Los cambios se aplican a las nuevas instancias.",
+          "invalid": "Usa enteros únicos del 1 al 65535, sin incluir el puerto principal.",
+          "label": "Puertos TCP adicionales"
+        },
         "attachment": {
           "clear": {
             "description": "¿Está seguro de que desea eliminar el archivo adjunto de este desafío?",

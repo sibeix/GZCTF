@@ -1,27 +1,15 @@
-import { ActionIcon, Anchor, Button, Divider, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
-import { useClipboard } from '@mantine/hooks'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import { useDebouncedCallback, useDebouncedState } from '@mantine/hooks'
 import { showNotification } from '@mantine/notifications'
-import {
-  mdiCheck,
-  mdiContentCopy,
-  mdiExclamation,
-  mdiOpenInNew,
-  mdiServerNetwork,
-  mdiTransitConnectionVariant,
-} from '@mdi/js'
+import { mdiCheck, mdiExclamation } from '@mdi/js'
 import { Icon } from '@mdi/react'
-import { WsrxState } from '@xdsec/wsrx'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 import { FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HandleWsrxError, useWsrx } from '@Components/WsrxProvider'
-import { getProxyUrl as getProxyEntry } from '@Utils/Shared'
+import { InstanceAddress } from '@Components/InstanceAddress'
 import { useConfig } from '@Hooks/useConfig'
-import { ClientFlagContext, ContainerPortMappingType } from '@Api'
-import classes from '@Styles/InstanceEntry.module.css'
-import misc from '@Styles/Misc.module.css'
+import { ClientFlagContext } from '@Api'
 
 dayjs.extend(duration)
 
@@ -81,22 +69,8 @@ const Countdown: FC<CountdownProps> = (props) => {
 
 export const InstanceEntry: FC<InstanceEntryProps> = (props) => {
   const { test: isPreview, label, context, disabled, onCreate, onDestroy } = props
-  const { wsrx, wsrxState, wsrxOptions } = useWsrx()
-
   const { config } = useConfig()
-  const clipBoard = useClipboard()
-
-  const [forceShowOriginal, setForceShowOriginal] = useState(false)
-  // purely derived from the current context
   const withContainer = !!context.instanceEntry
-
-  const instanceEntry = context.instanceEntry ?? ''
-  const isPlatformProxy =
-    config.portMapping === ContainerPortMappingType.PlatformProxy &&
-    instanceEntry.length === 36 &&
-    !instanceEntry.includes(':')
-  const originalEntry = isPlatformProxy ? getProxyEntry(instanceEntry, isPreview) : instanceEntry
-
   const [canExtend, setCanExtend] = useDebouncedState(false, 500)
 
   const { t } = useTranslation()
@@ -131,52 +105,6 @@ export const InstanceEntry: FC<InstanceEntryProps> = (props) => {
     setCanExtend(false)
   }
 
-  const localTraffic = wsrx.list().find((traffic) => traffic.remote === originalEntry)
-  const [localEntry, setLocalEntry] = useState(localTraffic?.local ?? '')
-
-  // is wsrx is ready to use
-  const isWsrxUsable = isPlatformProxy && wsrxState === WsrxState.Usable
-  // to show original entry
-  const useOriginal = !!localTraffic && forceShowOriginal
-
-  useEffect(() => {
-    if (!originalEntry || !isWsrxUsable) return
-
-    const localAddr = wsrxOptions.allowLan ? '0.0.0.0:0' : '127.0.0.1:0'
-
-    const requestProxy = async () => {
-      try {
-        const traffic = await wsrx.add({
-          label,
-          remote: originalEntry,
-          local: localAddr,
-        })
-        setLocalEntry(traffic.local)
-      } catch (err) {
-        HandleWsrxError(err, t)
-      }
-    }
-
-    requestProxy()
-  }, [originalEntry, isWsrxUsable, label, wsrxOptions.allowLan])
-
-  const useLocal = isWsrxUsable && !useOriginal
-  const entry = useLocal ? localEntry : originalEntry
-  const entryIsWss = isPlatformProxy && !useLocal
-
-  const onCopyEntry = () => {
-    clipBoard.copy(entry)
-
-    showNotification({
-      color: 'teal',
-      title: entryIsWss ? t('challenge.notification.instance.copied.url.title') : undefined,
-      message: entryIsWss
-        ? t('challenge.notification.instance.copied.url.message')
-        : t('challenge.notification.instance.copied.entry'),
-      icon: <Icon path={mdiCheck} size={1} />,
-    })
-  }
-
   if (!withContainer) {
     return isPreview ? (
       <Text size="md" c="dimmed" fw="bold" pt={30}>
@@ -204,76 +132,20 @@ export const InstanceEntry: FC<InstanceEntryProps> = (props) => {
 
   return (
     <Stack gap="sm" w="100%">
-      <TextInput
-        label={
-          <Text size="sm" fw="bold">
-            {t('challenge.content.instance.entry.label')}
-          </Text>
-        }
-        description={
-          isPlatformProxy &&
-          !isPreview && (
-            <Text span size="sm">
-              {t('challenge.content.instance.entry.description.proxy')}
-              &nbsp;
-              <Anchor href="https://github.com/XDSEC/WebSocketReflectorX/releases" target="_blank" rel="noreferrer">
-                {t('challenge.content.instance.entry.description.anchor')}
-              </Anchor>
-            </Text>
-          )
-        }
-        leftSection={
-          <Icon
-            path={mdiServerNetwork}
-            size={1}
-            data-proxied={(isWsrxUsable && !useOriginal) || undefined}
-            className={classes.icon}
+      {context.instanceEntries?.length ? (
+        context.instanceEntries.map(({ entry, port }, index) => (
+          <InstanceAddress
+            key={entry + '/' + port}
+            instanceEntry={entry}
+            port={port}
+            primary={index === 0}
+            isPreview={isPreview}
+            label={label && label + ' · TCP ' + port}
           />
-        }
-        value={entry}
-        readOnly
-        classNames={{ input: misc.ffmono }}
-        rightSection={
-          <Group gap={2}>
-            <Divider orientation="vertical" pr={4} />
-            {isWsrxUsable && (
-              <Tooltip
-                label={
-                  forceShowOriginal
-                    ? t('challenge.button.instance.show.proxied')
-                    : t('challenge.button.instance.show.original')
-                }
-                withArrow
-              >
-                <ActionIcon onClick={() => setForceShowOriginal((prev) => !prev)}>
-                  <Icon path={mdiTransitConnectionVariant} size={1} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            <Tooltip label={t('common.button.copy')} withArrow>
-              <ActionIcon onClick={onCopyEntry}>
-                <Icon path={mdiContentCopy} size={1} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label={t('challenge.content.instance.open.web')} withArrow>
-              <ActionIcon
-                disabled={entryIsWss}
-                component="a"
-                href={
-                  entryIsWss
-                    ? '#'
-                    : `http://${useLocal && wsrxOptions.allowLan ? entry.replace('0.0.0.0', '127.0.0.1') : entry}`
-                }
-                target={entryIsWss ? undefined : '_blank'}
-                rel="noreferrer"
-              >
-                <Icon path={mdiOpenInNew} size={1} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-        }
-        rightSectionWidth={isWsrxUsable ? '6.5rem' : '5rem'}
-      />
+        ))
+      ) : (
+        <InstanceAddress instanceEntry={context.instanceEntry!} primary isPreview={isPreview} label={label} />
+      )}
       {!isPreview && (
         <Group justify="space-between" wrap="nowrap">
           <Stack align="left" gap={0}>

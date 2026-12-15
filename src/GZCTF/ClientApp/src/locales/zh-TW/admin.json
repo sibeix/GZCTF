@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "用逗號或空格分隔，最多 15 個。留空僅使用主要連接埠，變更只套用至新執行個體。",
+          "invalid": "請輸入 1 至 65535 的整數，不可重複或與主要連接埠相同。",
+          "label": "額外 TCP 連接埠"
+        },
         "attachment": {
           "clear": {
             "description": "你確定要清除本題的附件嗎？",

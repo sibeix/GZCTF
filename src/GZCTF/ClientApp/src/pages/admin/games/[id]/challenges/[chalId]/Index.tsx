@@ -29,6 +29,7 @@ import { ChallengePreviewModal } from '@Components/admin/ChallengePreviewModal'
 import { SwitchLabel } from '@Components/admin/SwitchLabel'
 import { WithChallengeEdit } from '@Components/admin/WithChallengeEdit'
 import { ScoreFunc } from '@Components/charts/ScoreFunc'
+import { parseAdditionalPorts } from '@Utils/ChallengePorts'
 import { getInputNumber, NetworkModeItem, NetworkModeList, showErrorMsg, useNetworkModeMap } from '@Utils/Shared'
 import {
   ChallengeCategoryItem,
@@ -40,7 +41,13 @@ import {
 import { useEditChallenge, useEditChallenges } from '@Hooks/useEdit'
 import { useGame } from '@Hooks/useGame'
 import { useSyncOnChange } from '@Hooks/useSyncOnChange'
-import api, { ChallengeCategory, ChallengeType, ChallengeUpdateModel, NetworkMode } from '@Api'
+import api, {
+  ChallengeCategory,
+  ChallengeEditDetailModel,
+  ChallengeType,
+  ChallengeUpdateModel,
+  NetworkMode,
+} from '@Api'
 import misc from '@Styles/Misc.module.css'
 
 const GameChallengeEdit: FC = () => {
@@ -53,6 +60,7 @@ const GameChallengeEdit: FC = () => {
   const { challenges, mutate: mutateChals } = useEditChallenges(numId)
 
   const [challengeInfo, setChallengeInfo] = useState<ChallengeUpdateModel>({ ...challenge })
+  const [extraPorts, setExtraPorts] = useState(challenge?.additionalExposePorts?.join(', ') ?? '')
   const [deadline, setDeadline] = useState<dayjs.Dayjs | null>(
     challenge?.deadlineUtc ? dayjs(challenge?.deadlineUtc) : null
   )
@@ -76,6 +84,7 @@ const GameChallengeEdit: FC = () => {
   useSyncOnChange([challenge], () => {
     if (challenge) {
       setChallengeInfo({ ...challenge })
+      setExtraPorts(challenge.additionalExposePorts?.join(', ') ?? '')
       setCategory(challenge.category)
       setType(challenge.type)
       setMinRate((challenge?.minScoreRate ?? 0.25) * 100)
@@ -85,13 +94,20 @@ const GameChallengeEdit: FC = () => {
     }
   })
 
+  const isContainer = type === ChallengeType.StaticContainer || type === ChallengeType.DynamicContainer
+  const additionalExposePorts = isContainer
+    ? parseAdditionalPorts(extraPorts, challengeInfo.exposePort ?? 80)
+    : undefined
+  const invalidPorts = additionalExposePorts === null
+
   const onUpdate = async (challenge: ChallengeUpdateModel, noFeedback?: boolean) => {
-    if (!challenge) return
+    if (!challenge || invalidPorts) return false
     setDisabled(true)
 
     try {
       const res = await api.edit.editUpdateGameChallenge(numId, numCId, {
         ...challenge,
+        additionalExposePorts,
         deadlineUtc: deadline ? deadline.valueOf() : 0,
         isEnabled: undefined,
       })
@@ -104,8 +120,10 @@ const GameChallengeEdit: FC = () => {
       }
       mutate(res.data)
       mutateChals()
+      return res.data
     } catch (e) {
       showErrorMsg(e, t)
+      return false
     } finally {
       if (!noFeedback) {
         setDisabled(false)
@@ -135,7 +153,7 @@ const GameChallengeEdit: FC = () => {
     }
   }
 
-  const onCreateTestContainer = async () => {
+  const onCreateTestContainer = async (saved: ChallengeEditDetailModel) => {
     // disabled by Toggle function
 
     try {
@@ -145,9 +163,7 @@ const GameChallengeEdit: FC = () => {
         message: t('admin.notification.games.instances.created'),
         icon: <Icon path={mdiCheck} size={1} />,
       })
-      if (challenge) {
-        mutate({ ...challenge, testContainer: res.data })
-      }
+      mutate({ ...saved, testContainer: res.data })
     } catch (e) {
       showErrorMsg(e, t)
     } finally {
@@ -155,7 +171,7 @@ const GameChallengeEdit: FC = () => {
     }
   }
 
-  const onDestroyTestContainer = async () => {
+  const onDestroyTestContainer = async (saved: ChallengeEditDetailModel) => {
     // disabled by Toggle function
 
     try {
@@ -165,9 +181,7 @@ const GameChallengeEdit: FC = () => {
         message: t('admin.notification.games.instances.deleted'),
         icon: <Icon path={mdiCheck} size={1} />,
       })
-      if (challenge) {
-        mutate({ ...challenge, testContainer: undefined })
-      }
+      mutate({ ...saved, testContainer: undefined })
     } catch (e) {
       showErrorMsg(e, t)
     } finally {
@@ -179,7 +193,7 @@ const GameChallengeEdit: FC = () => {
     if (!challenge) return
     setDisabled(true)
 
-    await onUpdate(
+    const saved = await onUpdate(
       {
         ...challengeInfo,
         category: category as ChallengeCategory,
@@ -188,10 +202,15 @@ const GameChallengeEdit: FC = () => {
       true
     )
 
+    if (!saved) {
+      setDisabled(false)
+      return
+    }
+
     if (challenge?.testContainer) {
-      await onDestroyTestContainer()
+      await onDestroyTestContainer(saved)
     } else {
-      await onCreateTestContainer()
+      await onCreateTestContainer(saved)
     }
   }
 
@@ -248,7 +267,7 @@ const GameChallengeEdit: FC = () => {
               {t('admin.button.challenges.edit_more')}
             </Button>
             <Button
-              disabled={disabled}
+              disabled={disabled || invalidPorts}
               leftSection={<Icon path={mdiContentSaveOutline} size={1} />}
               onClick={() =>
                 onUpdate({
@@ -465,7 +484,7 @@ const GameChallengeEdit: FC = () => {
             onChange={(e) => setChallengeInfo({ ...challengeInfo, fileName: e.target.value })}
           />
         )}
-        {(type === ChallengeType.StaticContainer || type === ChallengeType.DynamicContainer) && (
+        {isContainer && (
           <Grid columns={12}>
             <Grid.Col span={8}>
               <Group justify="space-between" align="flex-end">
@@ -496,7 +515,7 @@ const GameChallengeEdit: FC = () => {
                 <Button
                   miw="8rem"
                   color={challenge?.testContainer ? 'orange' : 'green'}
-                  disabled={disabled}
+                  disabled={disabled || invalidPorts}
                   onClick={onToggleTestContainer}
                 >
                   {challenge?.testContainer
@@ -504,6 +523,16 @@ const GameChallengeEdit: FC = () => {
                     : t('admin.button.challenges.test_container.create')}
                 </Button>
               </Group>
+              <TextInput
+                mt="sm"
+                label={t('admin.content.games.challenges.additional_ports.label')}
+                description={t('admin.content.games.challenges.additional_ports.description')}
+                placeholder="443, 8080"
+                value={extraPorts}
+                error={invalidPorts && t('admin.content.games.challenges.additional_ports.invalid')}
+                disabled={disabled}
+                onChange={(event) => setExtraPorts(event.currentTarget.value)}
+              />
             </Grid.Col>
             <Grid.Col span={4}>
               <InstanceEntry
@@ -513,6 +542,7 @@ const GameChallengeEdit: FC = () => {
                 context={{
                   closeTime: challenge?.testContainer?.expectStopAt,
                   instanceEntry: challenge?.testContainer?.entry,
+                  instanceEntries: challenge?.testContainer?.entries,
                 }}
               />
             </Grid.Col>
@@ -603,6 +633,7 @@ const GameChallengeEdit: FC = () => {
         )}
       </Stack>
       <ChallengePreviewModal
+        ports={additionalExposePorts?.length ? [challengeInfo.exposePort ?? 80, ...additionalExposePorts] : undefined}
         challenge={{
           title: tryDefault([challengeInfo?.title, challenge?.title], ''),
           content: tryDefault([challengeInfo?.content, challenge?.content]),

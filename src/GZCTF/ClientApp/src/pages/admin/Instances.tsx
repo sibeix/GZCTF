@@ -266,29 +266,57 @@ const Instances: FC = () => {
                         </Text>
                       </Table.Td>
                       <Table.Td>
-                        <Tooltip label={t('common.button.copy')} withArrow position="left">
-                          <Text
-                            size="sm"
-                            c="dimmed"
-                            ff="monospace"
-                            bg="transparent"
-                            fz="sm"
-                            className={tableClasses.clickable}
-                            onClick={() => {
-                              clipBoard.copy(`${inst.ip ?? ''}:${inst.port ?? ''}`)
-                              showNotification({
-                                color: 'teal',
-                                message: t('admin.notification.instances.entry_copied'),
-                                icon: <Icon path={mdiCheck} size={1} />,
-                              })
-                            }}
-                          >
-                            {`${inst.ip}:`}
-                            <Text span fw="bold">
-                              {inst.port}
+                        {inst.entries?.length ? (
+                          inst.entries.map(({ entry, port }, index) => {
+                            const address =
+                              entry === inst.containerGuid
+                                ? getProxyUrl(entry, false, index === 0 ? undefined : port)
+                                : entry
+                            return (
+                              <Tooltip key={port} label={t('common.button.copy')} withArrow position="left">
+                                <Text
+                                  size="sm"
+                                  ff="monospace"
+                                  className={tableClasses.clickable}
+                                  onClick={() => {
+                                    clipBoard.copy(address)
+                                    showNotification({
+                                      color: 'teal',
+                                      message: t('admin.notification.instances.entry_copied'),
+                                      icon: <Icon path={mdiCheck} size={1} />,
+                                    })
+                                  }}
+                                >
+                                  TCP {port} → {address}
+                                </Text>
+                              </Tooltip>
+                            )
+                          })
+                        ) : (
+                          <Tooltip label={t('common.button.copy')} withArrow position="left">
+                            <Text
+                              size="sm"
+                              c="dimmed"
+                              ff="monospace"
+                              bg="transparent"
+                              fz="sm"
+                              className={tableClasses.clickable}
+                              onClick={() => {
+                                clipBoard.copy(`${inst.ip ?? ''}:${inst.port ?? ''}`)
+                                showNotification({
+                                  color: 'teal',
+                                  message: t('admin.notification.instances.entry_copied'),
+                                  icon: <Icon path={mdiCheck} size={1} />,
+                                })
+                              }}
+                            >
+                              {`${inst.ip}:`}
+                              <Text span fw="bold">
+                                {inst.port}
+                              </Text>
                             </Text>
-                          </Text>
-                        </Tooltip>
+                          </Tooltip>
+                        )}
                       </Table.Td>
                       <Table.Td align="right">
                         <Group wrap="nowrap" gap="sm" justify="right">

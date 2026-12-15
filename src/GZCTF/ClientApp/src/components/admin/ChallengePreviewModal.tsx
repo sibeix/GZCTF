@@ -8,21 +8,23 @@ import React, { FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChallengeModal } from '@Components/ChallengeModal'
 import { ChallengeCategoryItemProps } from '@Utils/Shared'
-import { ChallengeDetailModel } from '@Api'
+import { ChallengeDetailModel, ContainerEntry } from '@Api'
 
 interface ChallengePreviewModalProps extends ModalProps {
   challenge: ChallengeDetailModel
+  ports?: number[]
   cateData: ChallengeCategoryItemProps
 }
 
 interface FakeContext {
   closeTime: number | null
   instanceEntry: string | null
+  instanceEntries?: ContainerEntry[]
   url: string
 }
 
 export const ChallengePreviewModal: FC<ChallengePreviewModalProps> = (props) => {
-  const { challenge, cateData, ...modalProps } = props
+  const { challenge, cateData, ports, ...modalProps } = props
 
   const [context, setContext] = useState<FakeContext>({
     closeTime: null,
@@ -39,6 +41,7 @@ export const ChallengePreviewModal: FC<ChallengePreviewModalProps> = (props) => 
       ...context,
       closeTime: dayjs().add(10, 'm').add(10, 's').valueOf(),
       instanceEntry: 'localhost:2333',
+      instanceEntries: ports?.map((port, index) => ({ port, entry: 'localhost:' + (2333 + index) })),
     })
   }
 
@@ -47,6 +50,7 @@ export const ChallengePreviewModal: FC<ChallengePreviewModalProps> = (props) => 
       ...context,
       closeTime: null,
       instanceEntry: null,
+      instanceEntries: undefined,
     })
   }
 

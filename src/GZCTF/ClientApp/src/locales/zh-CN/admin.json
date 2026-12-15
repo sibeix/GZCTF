@@ -72,6 +72,11 @@
   "content": {
     "games": {
       "challenges": {
+        "additional_ports": {
+          "description": "用逗号或空格分隔，最多 15 个。留空只使用主端口，修改后新建实例生效。",
+          "invalid": "请输入 1 至 65535 之间的整数，不能重复或与主端口相同。",
+          "label": "额外 TCP 端口"
+        },
         "attachment": {
           "clear": {
             "description": "你确定要清除本题的附件吗？",
