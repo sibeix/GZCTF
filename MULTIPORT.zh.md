@@ -19,7 +19,7 @@ docker compose ps gzctf
 docker compose logs --tail 100 gzctf
 ```
 
-启动时应用会自动执行 EF 迁移。数据库账号需要能给表加列。单实例重建会短暂中断网页和代理连接，已经启动的外部题目容器无需重建。升级后先核对旧题目的主端口和已运行实例，再创建多端口题目进行测试。遇到异常，改回原镜像并只重建应用。官方 v1.10.1 忽略新增列，旧版只能显示主入口。先销毁多端口测试实例再回退，保留新列可以在重新升级时取回配置。若跨越其他官方版本，请另行核对对应官方迁移的回退要求。
+启动时应用会先执行官方 EF 迁移，再自动补齐分支需要的可空列。数据库账号需要能给表加列。单实例重建会短暂中断网页和代理连接，已经启动的外部题目容器无需重建。升级后先核对旧题目的主端口和已运行实例，再创建多端口题目进行测试。遇到异常，改回原镜像并只重建应用。官方 v1.10.1 忽略新增列，旧版只能显示主入口。先销毁多端口测试实例再回退，保留新列可以在重新升级时取回配置。若跨越其他官方版本，请另行核对对应官方迁移的回退要求。
 
 ## 后台配置
 
@@ -34,7 +34,7 @@ docker compose logs --tail 100 gzctf
 
 `exposePort`、`entry` 和 `instanceEntry` 保持原义。后台更新与比赛导入导出增加 `additionalExposePorts`。更新时省略或传 null 保留原值，传空数组清空。多端口实例的创建和续期响应含 `entries`，题目详情含 `context.instanceEntries`。每项为 `{ port, entry }`，主端口在首位，直连使用分配后的地址，代理使用容器 GUID。
 
-`AddChallengePorts` 只增加可空 PostgreSQL 整数数组。题目保存额外端口，实例独立保存内外端口的有序映射。未配置额外端口时直接调用原有管理器。多端口逻辑集中于 `Services/Container/PortPublication.cs`、`Provider/*PortHandler.cs` 和 `Utils/ChallengePorts.cs`。提供者只扩展当前启动请求中的端口，不能在单例上保存跨请求的端口列表。升级 Docker 或 Kubernetes SDK 时重点核对请求体和返回的端口映射。
+`Migrations/MultiPortSchema.cs` 只增加可空 PostgreSQL 整数数组。它按列检查，在一个事务内完成，不改写官方 `__EFMigrationsHistory`。官方健康检查逐条比较迁移记录，必须保持该记录与同一版本的上游一致。EF 模型快照包含这些字段，避免以后生成重复列。题目保存额外端口，实例独立保存内外端口的有序映射。未配置额外端口时直接调用原有管理器。多端口逻辑集中于 `Services/Container/PortPublication.cs`、`Provider/*PortHandler.cs` 和 `Utils/ChallengePorts.cs`。提供者只扩展当前启动请求中的端口，不能在单例上保存跨请求的端口列表。升级 Docker 或 Kubernetes SDK 时重点核对请求体和返回的端口映射。
 
 ## 合并上游与发布
 

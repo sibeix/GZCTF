@@ -26,6 +26,7 @@ public static class PrelaunchHelper
                 await context.Database.MigrateAsync();
 
             await context.Database.EnsureCreatedAsync();
+            await Migrations.MultiPortSchema.ApplyAsync(context);
 
             if (!await context.Posts.AnyAsync())
             {
