@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json;
 using GZCTF.Models.Data;
 using GZCTF.Models.Request.Edit;
 using GZCTF.Models.Request.Game;
@@ -65,20 +66,36 @@ public class ChallengePortsTests
         container.AdditionalPublicPorts = [30335, 30334];
         var multi = ContainerInfoModel.FromContainer(container);
         Assert.Equal(single.Entry, multi.Entry);
+        Assert.All(multi.Entries!, address => Assert.Null(address.Port));
+        Assert.Equal(new[] { "demo:30333", "demo:30335", "demo:30334" }, multi.Entries!.Select(e => e.Entry));
+        var admin = ContainerInfoModel.FromContainer(container, includePorts: true);
         Assert.Equal(new ContainerEntry[]
         {
             new(80, single.Entry), new(443, "demo:30335"), new(22, "demo:30334")
-        }, multi.Entries);
+        }, admin.Entries);
+    }
+
+    [Fact]
+    public void PlayerJsonOmitsInternalPortsEvenWhenProxied()
+    {
+        var container = new Container { Id = Guid.NewGuid(), IsProxy = true, Port = 80, AdditionalPorts = [443] };
+        var player = JsonSerializer.SerializeToElement(ContainerInfoModel.FromContainer(container), JsonSerializerOptions.Web);
+        foreach (var address in player.GetProperty("entries").EnumerateArray())
+        {
+            Assert.False(address.TryGetProperty("port", out _));
+            Assert.Equal(container.Id.ToString(), address.GetProperty("entry").GetString());
+        }
     }
 
     [Fact]
     public void ProxyUsesOnlyTheInstanceSnapshot()
     {
         var container = new Container { Id = Guid.NewGuid(), IsProxy = true, Port = 80, AdditionalPorts = [443] };
-        Assert.True(container.AllowsPort(null));
-        Assert.True(container.AllowsPort(80));
-        Assert.True(container.AllowsPort(443));
-        Assert.False(container.AllowsPort(8080));
+        Assert.Equal(80, container.ProxyPortAt(0));
+        Assert.Equal(443, container.ProxyPortAt(1));
+        Assert.Null(container.ProxyPortAt(-1));
+        Assert.Null(container.ProxyPortAt(2));
+        Assert.Null(container.ProxyPortAt(443));
         Assert.All(container.GetEntries()!, entry => Assert.Equal(container.Id.ToString(), entry.Entry));
     }
 }

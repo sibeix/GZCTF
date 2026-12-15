@@ -806,7 +806,7 @@ public class EditController(
             user,
             TaskStatus.Success);
 
-        return Ok(ContainerInfoModel.FromContainer(container));
+        return Ok(ContainerInfoModel.FromContainer(container, includePorts: true));
     }
 
     /// <summary>

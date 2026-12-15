@@ -52,7 +52,7 @@ public class ProxyController(
     /// </summary>
     /// <param name="id">Container ID</param>
     /// <param name="token"></param>
-    /// <param name="port">Optional TCP port configured for this instance</param>
+    /// <param name="entry">Zero-based entry index. Defaults to the primary entry.</param>
     /// <returns></returns>
     [Route("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -60,7 +60,7 @@ public class ProxyController(
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status418ImATeapot)]
     public async Task<IActionResult> ProxyForInstance(Guid id, CancellationToken token = default,
-        [FromQuery] int? port = null)
+        [FromQuery] int entry = 0)
     {
         if (!_enablePlatformProxy)
             return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.Proxy_TcpDisabled)]));
@@ -74,7 +74,8 @@ public class ProxyController(
 
         var container = await containerRepository.GetContainerWithInstanceById(id, token);
 
-        if (container is null || !container.IsProxy || !container.AllowsPort(port))
+        if (container is null || !container.IsProxy || Request.Query.ContainsKey("port") ||
+            container.ProxyPortAt(entry) is not int port)
             return NotFound(new RequestResponse(localizer[nameof(Resources.Program.Container_NotFound)],
                 StatusCodes.Status404NotFound));
 
@@ -110,7 +111,7 @@ public class ProxyController(
         var clientPort = writer?.Sequence ?? realRemotePort;
 
         IPEndPoint client = new(clientIp, clientPort);
-        IPEndPoint target = new(ipAddress, port ?? container.Port);
+        IPEndPoint target = new(ipAddress, port);
 
         return await DoContainerProxy(id, client, target, writer, realRemotePort, token);
     }
@@ -120,7 +121,7 @@ public class ProxyController(
     /// </summary>
     /// <param name="id">Test container ID</param>
     /// <param name="token"></param>
-    /// <param name="port">Optional TCP port configured for this instance</param>
+    /// <param name="entry">Zero-based entry index. Defaults to the primary entry.</param>
     /// <returns></returns>
     [Route("NoInst/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -129,7 +130,7 @@ public class ProxyController(
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status418ImATeapot)]
     [SuppressMessage("ReSharper", "RouteTemplates.ParameterTypeCanBeMadeStricter")]
     public async Task<IActionResult> ProxyForNoInstance(Guid id, CancellationToken token = default,
-        [FromQuery] int? port = null)
+        [FromQuery] int entry = 0)
     {
         if (!_enablePlatformProxy)
             return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.Proxy_TcpDisabled)]));
@@ -143,7 +144,8 @@ public class ProxyController(
 
         var container = await containerRepository.GetContainerById(id, token);
 
-        if (container is null || container.GameInstanceId is not null || !container.IsProxy || !container.AllowsPort(port))
+        if (container is null || container.GameInstanceId is not null || !container.IsProxy ||
+            Request.Query.ContainsKey("port") || container.ProxyPortAt(entry) is not int port)
             return NotFound(new RequestResponse(localizer[nameof(Resources.Program.Container_NotFound)],
                 StatusCodes.Status404NotFound));
 
@@ -156,7 +158,7 @@ public class ProxyController(
         var clientPort = HttpContext.Connection.RemotePort;
 
         IPEndPoint client = new(clientIp, clientPort);
-        IPEndPoint target = new(ipAddress, port ?? container.Port);
+        IPEndPoint target = new(ipAddress, port);
 
         return await DoContainerProxy(id, client, target, null, client.Port, token);
     }

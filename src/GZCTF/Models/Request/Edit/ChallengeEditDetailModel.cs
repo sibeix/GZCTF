@@ -186,7 +186,7 @@ public class ChallengeEditDetailModel
             SubmissionLimit = chal.SubmissionLimit,
             DeadlineUtc = chal.DeadlineUtc,
             AcceptedCount = 0, // This field should be set externally
-            TestContainer = chal.TestContainer is null ? null : ContainerInfoModel.FromContainer(chal.TestContainer),
+            TestContainer = chal.TestContainer is null ? null : ContainerInfoModel.FromContainer(chal.TestContainer, includePorts: true),
             Flags = chal.Flags.Select(FlagInfoModel.FromFlagContext).ToList()
         };
 }

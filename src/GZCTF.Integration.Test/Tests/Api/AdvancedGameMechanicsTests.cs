@@ -664,7 +664,8 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
                     Assert.Equal(containerInfo.GetProperty("entries").GetRawText(), entries.GetRawText());
                     Assert.Equal(2, entries.GetArrayLength());
                     Assert.Equal(entry, entries[0].GetProperty("entry").GetString());
-                    Assert.Equal(70, entries[1].GetProperty("port").GetInt32());
+                    foreach (var address in entries.EnumerateArray())
+                        Assert.False(address.TryGetProperty("port", out _));
                     entry = entries[1].GetProperty("entry").GetString()!;
                 }
             }
@@ -684,7 +685,7 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
         Assert.Equal(game.Id.ToString(), envVars["GZCTF_GAME_ID"]);
 
         // 5. Fetch the flag
-        var flag = await ContainerHelper.FetchFlag(entry, factory.Server, targetPort: multiPort ? 70 : null);
+        var flag = await ContainerHelper.FetchFlag(entry, factory.Server, entryIndex: multiPort ? 1 : null);
         Assert.NotNull(flag);
         Assert.StartsWith("flag{", flag);
         Assert.Equal(flag, envVars["GZCTF_FLAG"]);

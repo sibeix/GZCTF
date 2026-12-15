@@ -58,10 +58,10 @@ public class MultiPortTests(GZCTFApplicationFactory factory, ITestOutputHelper o
             var instance = await result.Content.ReadFromJsonAsync<ContainerInfoModel>(json, token);
             Assert.NotNull(instance?.Entries);
             Assert.Equal(instance.Entry, instance.Entries[0].Entry);
-            Assert.Equal(new[] { 8080, 70, 9090 }, instance.Entries.Select(e => e.Port));
+            Assert.Equal(new[] { 8080, 70, 9090 }, instance.Entries.Select(e => e.Port.GetValueOrDefault()));
             await ContainerHelper.WaitAdminContainerAsync(factory.Services, challenge.Id, output);
             // Only the second port serves the official echo fixture. Falling back to the first must fail.
-            var reply = await ContainerHelper.FetchFlag(instance.Entries[1].Entry, factory.Server, true, 70);
+            var reply = await ContainerHelper.FetchFlag(instance.Entries[1].Entry, factory.Server, true, entryIndex: 1);
             Assert.Equal("flag{GZCTF_dynamic_flag_test}", reply);
             (await client.PutAsJsonAsync(path, new { additionalExposePorts = Array.Empty<int>() }, token))
                 .EnsureSuccessStatusCode();

@@ -140,15 +140,15 @@ public static class ContainerHelper
     /// </summary>
     /// <param name="entry">Container entry (GUID for proxy mode, IP:Port for direct mode)</param>
     /// <param name="server">TestServer for proxy mode (from factory.Server)</param>
-    /// <param name="targetPort">Optional internal TCP port for proxy mode</param>
+    /// <param name="entryIndex">Optional entry index for proxy mode</param>
     /// <param name="isNoInst">Use NoInst proxy endpoint (for admin test containers)</param>
     /// <returns></returns>
     public static async Task<string?> FetchFlag(string entry, TestServer? server = null,
-        bool isNoInst = false, int? targetPort = null)
+        bool isNoInst = false, int? entryIndex = null)
     {
         // If entry is a GUID and server is provided, use proxy mode
         if (Guid.TryParse(entry, out var containerId) && server is not null)
-            return await FetchFlagViaProxy(server, containerId, isNoInst, targetPort);
+            return await FetchFlagViaProxy(server, containerId, isNoInst, entryIndex);
 
         Console.WriteLine($@"🔍 Fetching flag from container entry: {entry}");
 
@@ -195,7 +195,7 @@ public static class ContainerHelper
     /// Fetch flag via platform WebSocket proxy
     /// </summary>
     private static async Task<string?> FetchFlagViaProxy(TestServer server, Guid containerId,
-        bool isNoInst, int? targetPort)
+        bool isNoInst, int? entryIndex)
     {
         var path = isNoInst
             ? $"api/Proxy/NoInst/{containerId}"
@@ -205,7 +205,7 @@ public static class ContainerHelper
 
         var wsUrl = new UriBuilder("127.0.0.1:8080")
         {
-            Scheme = "ws", Path = path, Query = targetPort is null ? "" : $"port={targetPort}"
+            Scheme = "ws", Path = path, Query = entryIndex is null ? "" : $"entry={entryIndex}"
         }.Uri;
         var wsClient = server.CreateWebSocketClient();
 

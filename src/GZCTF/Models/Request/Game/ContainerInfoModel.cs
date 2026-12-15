@@ -24,13 +24,13 @@ public class ContainerInfoModel
 
     public ContainerEntry[]? Entries { get; set; }
 
-    internal static ContainerInfoModel FromContainer(Container container) =>
+    internal static ContainerInfoModel FromContainer(Container container, bool includePorts = false) =>
         new()
         {
             Status = container.Status,
             StartedAt = container.StartedAt,
             ExpectStopAt = container.ExpectStopAt,
-            Entries = container.GetEntries(),
+            Entries = container.GetEntries(includePorts),
             Entry = container.Entry
         };
 }

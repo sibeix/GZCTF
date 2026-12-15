@@ -66,7 +66,7 @@ public class ContainerInstanceModel
             ExpectStopAt = container.ExpectStopAt,
             // fallback to host if public is null
             IP = container.PublicIP ?? container.IP,
-            Entries = container.GetEntries(),
+            Entries = container.GetEntries(includePorts: true),
             Port = container.PublicPort ?? container.Port
         };
 
