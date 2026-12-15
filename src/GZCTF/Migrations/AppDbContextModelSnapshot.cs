@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211184722_AddSubmissionQueryIndexes";
+    public override string LastMigrationId => "20261215085852_AddChallengePorts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -142,6 +142,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.PrimitiveCollection<int[]>("AdditionalPorts")
+                    .HasColumnType("integer[]");
+
+                b.PrimitiveCollection<int[]>("AdditionalPublicPorts")
+                    .HasColumnType("integer[]");
+
                 b.Property<string>("ContainerId")
                     .IsRequired()
                     .HasColumnType("text");
@@ -247,6 +253,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.PrimitiveCollection<int[]>("AdditionalExposePorts")
+                    .HasColumnType("integer[]");
 
                 b.Property<int?>("AttachmentId")
                     .HasColumnType("integer");
@@ -535,6 +544,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.PrimitiveCollection<int[]>("AdditionalExposePorts")
+                    .HasColumnType("integer[]");
 
                 b.Property<int?>("AttachmentId")
                     .HasColumnType("integer");

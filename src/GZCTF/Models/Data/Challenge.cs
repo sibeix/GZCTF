@@ -85,6 +85,9 @@ public class Challenge
     /// </summary>
     public int? ExposePort { get; set; } = 80;
 
+    /// <summary>Ordered additional TCP ports. Null for legacy single-port challenges.</summary>
+    public int[]? AdditionalExposePorts { get; set; }
+
     /// <summary>
     /// Container network mode
     /// </summary>

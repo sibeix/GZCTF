@@ -85,6 +85,12 @@ public class Container
     /// </summary>
     public int? PublicPort { get; set; }
 
+    /// <summary>Extra TCP ports at launch, independent of later edits to the challenge.</summary>
+    public int[]? AdditionalPorts { get; set; }
+
+    /// <summary>Published ports in AdditionalPorts order. Null for proxied instances.</summary>
+    public int[]? AdditionalPublicPorts { get; set; }
+
     /// <summary>
     /// Container instance access method
     /// </summary>
