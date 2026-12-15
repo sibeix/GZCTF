@@ -23,10 +23,16 @@ cd "$work/source/src"
 )
 dotnet test GZCTF.Test -c Release -p:CollectCoverage=false
 GZCTF_INTEGRATION_TEST_MODE=local dotnet test GZCTF.Integration.Test -c Release -p:CollectCoverage=false
-for mode in docker-direct k3s; do
-    GZCTF_INTEGRATION_TEST_MODE="$mode" dotnet test GZCTF.Integration.Test -c Release --no-build \
-        -p:CollectCoverage=false --filter 'FullyQualifiedName~MultiPortTests|FullyQualifiedName~DynamicContainerChallenge_ShouldRetrieveFlagSuccessfully|FullyQualifiedName~TestContainerOperations_ShouldRetrieveFlagSuccessfully'
-done
+player_tests='FullyQualifiedName~DynamicContainerChallenge_ShouldRetrieveFlagSuccessfully'
+admin_tests='FullyQualifiedName~MultiPortTests|FullyQualifiedName~TestContainerOperations_ShouldRetrieveFlagSuccessfully'
+run_container_tests() {
+    GZCTF_INTEGRATION_TEST_MODE="$1" dotnet test GZCTF.Integration.Test -c Release --no-build \
+        -p:CollectCoverage=false --filter "$2"
+}
+run_container_tests docker-direct "$player_tests|$admin_tests"
+# Give each K3s group its own Testcontainers cluster on small build hosts.
+run_container_tests k3s "$player_tests"
+run_container_tests k3s "$admin_tests"
 
 cd GZCTF
 for arch in amd64 arm64; do
