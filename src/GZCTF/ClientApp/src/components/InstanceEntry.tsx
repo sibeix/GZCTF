@@ -135,16 +135,16 @@ export const InstanceEntry: FC<InstanceEntryProps> = (props) => {
       {context.instanceEntries?.length ? (
         context.instanceEntries.map(({ entry, port }, index) => (
           <InstanceAddress
-            key={entry + '/' + port}
+            key={entry + '/' + index}
             instanceEntry={entry}
-            port={port}
-            primary={index === 0}
+            entryIndex={index}
+            adminPort={isPreview ? port : undefined}
             isPreview={isPreview}
-            label={label && label + ' · TCP ' + port}
+            label={label && label + ' #' + (index + 1)}
           />
         ))
       ) : (
-        <InstanceAddress instanceEntry={context.instanceEntry!} primary isPreview={isPreview} label={label} />
+        <InstanceAddress instanceEntry={context.instanceEntry!} isPreview={isPreview} label={label} />
       )}
       {!isPreview && (
         <Group justify="space-between" wrap="nowrap">

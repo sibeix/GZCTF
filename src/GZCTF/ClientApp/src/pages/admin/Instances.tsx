@@ -268,10 +268,7 @@ const Instances: FC = () => {
                       <Table.Td>
                         {inst.entries?.length ? (
                           inst.entries.map(({ entry, port }, index) => {
-                            const address =
-                              entry === inst.containerGuid
-                                ? getProxyUrl(entry, false, index === 0 ? undefined : port)
-                                : entry
+                            const address = entry === inst.containerGuid ? getProxyUrl(entry, false, index) : entry
                             return (
                               <Tooltip key={port} label={t('common.button.copy')} withArrow position="left">
                                 <Text

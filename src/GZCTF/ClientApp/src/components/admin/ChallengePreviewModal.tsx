@@ -12,7 +12,7 @@ import { ChallengeDetailModel, ContainerEntry } from '@Api'
 
 interface ChallengePreviewModalProps extends ModalProps {
   challenge: ChallengeDetailModel
-  ports?: number[]
+  entryCount?: number
   cateData: ChallengeCategoryItemProps
 }
 
@@ -24,7 +24,7 @@ interface FakeContext {
 }
 
 export const ChallengePreviewModal: FC<ChallengePreviewModalProps> = (props) => {
-  const { challenge, cateData, ports, ...modalProps } = props
+  const { challenge, cateData, entryCount = 1, ...modalProps } = props
 
   const [context, setContext] = useState<FakeContext>({
     closeTime: null,
@@ -41,7 +41,10 @@ export const ChallengePreviewModal: FC<ChallengePreviewModalProps> = (props) => 
       ...context,
       closeTime: dayjs().add(10, 'm').add(10, 's').valueOf(),
       instanceEntry: 'localhost:2333',
-      instanceEntries: ports?.map((port, index) => ({ port, entry: 'localhost:' + (2333 + index) })),
+      instanceEntries:
+        entryCount > 1
+          ? Array.from({ length: entryCount }, (_, index) => ({ entry: 'localhost:' + (2333 + index) }))
+          : undefined,
     })
   }
 

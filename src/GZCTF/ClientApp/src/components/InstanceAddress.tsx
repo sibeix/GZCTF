@@ -15,13 +15,19 @@ import misc from '@Styles/Misc.module.css'
 
 interface InstanceAddressProps {
   instanceEntry: string
-  port?: number
-  primary: boolean
+  entryIndex?: number
+  adminPort?: number | null
   isPreview?: boolean
   label?: string
 }
 
-export const InstanceAddress: FC<InstanceAddressProps> = ({ instanceEntry, port, primary, isPreview, label }) => {
+export const InstanceAddress: FC<InstanceAddressProps> = ({
+  instanceEntry,
+  entryIndex = 0,
+  adminPort,
+  isPreview,
+  label,
+}) => {
   const { t } = useTranslation()
   const { wsrx, wsrxState, wsrxOptions } = useWsrx()
 
@@ -33,9 +39,9 @@ export const InstanceAddress: FC<InstanceAddressProps> = ({ instanceEntry, port,
     config.portMapping === ContainerPortMappingType.PlatformProxy &&
     instanceEntry.length === 36 &&
     !instanceEntry.includes(':')
-  const originalEntry = isPlatformProxy
-    ? getProxyEntry(instanceEntry, isPreview, primary ? undefined : port)
-    : instanceEntry
+  const originalEntry = isPlatformProxy ? getProxyEntry(instanceEntry, isPreview, entryIndex) : instanceEntry
+  const primary = entryIndex === 0
+  const entryLabel = t('challenge.content.instance.entry.label')
 
   const localTraffic = wsrx.list().find((traffic) => traffic.remote === originalEntry)
   const [localEntry, setLocalEntry] = useState(localTraffic?.local ?? '')
@@ -85,11 +91,14 @@ export const InstanceAddress: FC<InstanceAddressProps> = ({ instanceEntry, port,
 
   return (
     <TextInput
+      aria-label={entryLabel + ' ' + (entryIndex + 1)}
       label={
-        <Text size="sm" fw="bold">
-          {t('challenge.content.instance.entry.label')}
-          {port && ' · TCP ' + port}
-        </Text>
+        (primary || isPreview) && (
+          <Text size="sm" fw="bold">
+            {entryLabel}
+            {isPreview && adminPort && ' · TCP ' + adminPort}
+          </Text>
+        )
       }
       description={
         primary &&

@@ -1273,7 +1273,8 @@ export interface Attachment {
 }
 
 export interface ContainerEntry {
-  port: number;
+  /** Only present on administrator responses. */
+  port?: number | null;
   entry: string;
 }
 

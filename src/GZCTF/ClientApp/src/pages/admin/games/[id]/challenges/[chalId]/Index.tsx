@@ -633,7 +633,7 @@ const GameChallengeEdit: FC = () => {
         )}
       </Stack>
       <ChallengePreviewModal
-        ports={additionalExposePorts?.length ? [challengeInfo.exposePort ?? 80, ...additionalExposePorts] : undefined}
+        entryCount={1 + (additionalExposePorts?.length ?? 0)}
         challenge={{
           title: tryDefault([challengeInfo?.title, challenge?.title], ''),
           content: tryDefault([challengeInfo?.content, challenge?.content]),

@@ -558,9 +558,9 @@ export const TaskStatusColorMap = new Map<TaskStatus | null, string>([
   [null, 'gray'],
 ])
 
-export const getProxyUrl = (guid: string, isPreview: boolean = false, port?: number) => {
+export const getProxyUrl = (guid: string, isPreview: boolean = false, entryIndex = 0) => {
   const protocol = window.location.protocol.replace('http', 'ws')
-  const query = port ? '?port=' + port : ''
+  const query = entryIndex ? '?entry=' + entryIndex : ''
   const api = isPreview ? 'api/proxy/noinst' : 'api/proxy'
   return `${protocol}//${window.location.host}/${api}/${guid}${query}`
 }
