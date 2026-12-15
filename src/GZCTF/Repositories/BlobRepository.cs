@@ -2,9 +2,11 @@
 using GZCTF.Repositories.Interface;
 using GZCTF.Storage.Interface;
 using Microsoft.EntityFrameworkCore;
+#if !USE_SKIA
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Gif;
 using SixLabors.ImageSharp.Processing;
+#endif
 
 namespace GZCTF.Repositories;
 
@@ -68,6 +70,10 @@ public class BlobRepository(AppDbContext context, ILogger<BlobRepository> logger
             {
                 await file.CopyToAsync(tmp, token);
                 tmp.Position = 0;
+#if USE_SKIA
+                if (SkiaImageEncoder.EncodeWebp(tmp, webpStream, resize, token) == ImageEncoding.KeepGif)
+                    return await StoreBlob($"{fileName}.gif", tmp, token);
+#else
                 using var image = await Image.LoadAsync(tmp, token);
 
                 if (image.Metadata.DecodedImageFormat is GifFormat)
@@ -77,6 +83,7 @@ public class BlobRepository(AppDbContext context, ILogger<BlobRepository> logger
                     image.Mutate(im => im.Resize(resize, 0));
 
                 await image.SaveAsWebpAsync(webpStream, token);
+#endif
             }
 
             return await StoreBlob($"{fileName}.webp", webpStream, token);

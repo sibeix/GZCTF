@@ -82,7 +82,7 @@
     <PackageReference Include="MemoryPack" />
     <PackageReference Include="Serilog.Sinks.Grafana.Loki" />
     <PackageReference Include="Serilog.Sinks.OpenTelemetry" />
-    <PackageReference Include="SixLabors.ImageSharp" />
+    <PackageReference Include="SixLabors.ImageSharp" Condition="'$(UseSkiaSharp)' != 'true'" />
     <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="PacketDotNet" />
     <PackageReference Include="SharpPcap" />
@@ -96,6 +96,14 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GZCTF.Test" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(UseSkiaSharp)' == 'true'">
+    <DefineConstants>$(DefineConstants);USE_SKIA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseSkiaSharp)' == 'true'">
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <ItemGroup>
