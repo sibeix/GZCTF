@@ -85,8 +85,9 @@ public static class TransferValidator
             // Recursively validate object properties
             var objectProperties = obj.GetType().GetProperties()
                 .Where(p => p.PropertyType.IsClass &&
-                            p.PropertyType != typeof(string) &&
-                            !typeof(IEnumerable<object>).IsAssignableFrom(p.PropertyType));
+                            // Value-type arrays (e.g. int[]) are not IEnumerable<object> and
+                            // their SyncRoot refers back to the array itself.
+                            !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType));
 
             foreach (var property in objectProperties)
             {

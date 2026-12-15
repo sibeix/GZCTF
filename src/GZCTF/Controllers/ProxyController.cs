@@ -52,13 +52,15 @@ public class ProxyController(
     /// </summary>
     /// <param name="id">Container ID</param>
     /// <param name="token"></param>
+    /// <param name="port">Optional TCP port configured for this instance</param>
     /// <returns></returns>
     [Route("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status418ImATeapot)]
-    public async Task<IActionResult> ProxyForInstance(Guid id, CancellationToken token = default)
+    public async Task<IActionResult> ProxyForInstance(Guid id, CancellationToken token = default,
+        [FromQuery] int? port = null)
     {
         if (!_enablePlatformProxy)
             return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.Proxy_TcpDisabled)]));
@@ -70,15 +72,9 @@ public class ProxyController(
         if (!HttpContext.WebSockets.IsWebSocketRequest)
             return NoContent();
 
-        var key = CacheKey.ConnectionCount(id);
-
-        if (!await IncreaseConnectionCount(key))
-            return BadRequest(
-                new RequestResponse(localizer[nameof(Resources.Program.Container_ConnectionLimitExceeded)]));
-
         var container = await containerRepository.GetContainerWithInstanceById(id, token);
 
-        if (container is null || !container.IsProxy)
+        if (container is null || !container.IsProxy || !container.AllowsPort(port))
             return NotFound(new RequestResponse(localizer[nameof(Resources.Program.Container_NotFound)],
                 StatusCodes.Status404NotFound));
 
@@ -88,6 +84,12 @@ public class ProxyController(
             return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.Container_AddressResolveFailed)]));
 
         var clientIp = HttpContext.Connection.RemoteIpAddress ?? IPAddress.Loopback;
+
+        var key = CacheKey.ConnectionCount(id);
+
+        if (!await IncreaseConnectionCount(key))
+            return BadRequest(
+                new RequestResponse(localizer[nameof(Resources.Program.Container_ConnectionLimitExceeded)]));
 
         var enable = _enableTrafficCapture && container.EnableTrafficCapture;
 
@@ -108,7 +110,7 @@ public class ProxyController(
         var clientPort = writer?.Sequence ?? realRemotePort;
 
         IPEndPoint client = new(clientIp, clientPort);
-        IPEndPoint target = new(ipAddress, container.Port);
+        IPEndPoint target = new(ipAddress, port ?? container.Port);
 
         return await DoContainerProxy(id, client, target, writer, realRemotePort, token);
     }
@@ -118,6 +120,7 @@ public class ProxyController(
     /// </summary>
     /// <param name="id">Test container ID</param>
     /// <param name="token"></param>
+    /// <param name="port">Optional TCP port configured for this instance</param>
     /// <returns></returns>
     [Route("NoInst/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -125,7 +128,8 @@ public class ProxyController(
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RequestResponse), StatusCodes.Status418ImATeapot)]
     [SuppressMessage("ReSharper", "RouteTemplates.ParameterTypeCanBeMadeStricter")]
-    public async Task<IActionResult> ProxyForNoInstance(Guid id, CancellationToken token = default)
+    public async Task<IActionResult> ProxyForNoInstance(Guid id, CancellationToken token = default,
+        [FromQuery] int? port = null)
     {
         if (!_enablePlatformProxy)
             return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.Proxy_TcpDisabled)]));
@@ -139,7 +143,7 @@ public class ProxyController(
 
         var container = await containerRepository.GetContainerById(id, token);
 
-        if (container is null || container.GameInstanceId is not null || !container.IsProxy)
+        if (container is null || container.GameInstanceId is not null || !container.IsProxy || !container.AllowsPort(port))
             return NotFound(new RequestResponse(localizer[nameof(Resources.Program.Container_NotFound)],
                 StatusCodes.Status404NotFound));
 
@@ -152,7 +156,7 @@ public class ProxyController(
         var clientPort = HttpContext.Connection.RemotePort;
 
         IPEndPoint client = new(clientIp, clientPort);
-        IPEndPoint target = new(ipAddress, container.Port);
+        IPEndPoint target = new(ipAddress, port ?? container.Port);
 
         return await DoContainerProxy(id, client, target, null, client.Port, token);
     }

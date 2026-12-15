@@ -1,5 +1,6 @@
 ﻿using GZCTF.Models.Internal;
 using GZCTF.Repositories.Interface;
+using GZCTF.Services.Container;
 using GZCTF.Services.Container.Manager;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -177,7 +178,7 @@ public class GameInstanceRepository(
         await Context.Entry(gameInstance).Reference(e => e.FlagContext).LoadAsync(token);
 
         var challenge = gameInstance.Challenge;
-        var container = await service.CreateContainerAsync(new ContainerConfig
+        var container = await service.CreateChallengeContainerAsync(challenge.AdditionalExposePorts, new ContainerConfig
         {
             TeamId = team.Id.ToString(),
             UserId = user.Id,

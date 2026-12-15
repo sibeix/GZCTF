@@ -170,8 +170,11 @@ public class GZCTFApplicationFactory : WebApplicationFactory<Program>, IAsyncLif
                     $@"[ConfigureWebHost] Setting ContainerProvider to Docker (K3s mode: {_useK3sMode}, path: {_kubeConfigPath ?? "null"})");
                 configDict["ContainerProvider:Type"] = "Docker";
                 configDict["ContainerProvider:PublicEntry"] = "localhost";
-                configDict["ContainerProvider:PortMappingType"] = "PlatformProxy";
-                configDict["ContainerProvider:EnableTrafficCapture"] = "true";
+                if (Environment.GetEnvironmentVariable("GZCTF_INTEGRATION_TEST_MODE") != "docker-direct")
+                {
+                    configDict["ContainerProvider:PortMappingType"] = "PlatformProxy";
+                    configDict["ContainerProvider:EnableTrafficCapture"] = "true";
+                }
             }
 
             // Then add back all the original sources

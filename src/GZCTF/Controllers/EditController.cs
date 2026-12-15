@@ -8,6 +8,7 @@ using GZCTF.Models.Request.Info;
 using GZCTF.Repositories.Interface;
 using GZCTF.Services;
 using GZCTF.Services.Cache;
+using GZCTF.Services.Container;
 using GZCTF.Services.Container.Manager;
 using GZCTF.Services.Transfer;
 using Microsoft.AspNetCore.Mvc;
@@ -683,6 +684,11 @@ public class EditController(
             return NotFound(new RequestResponse(localizer[nameof(Resources.Program.Challenge_NotFound)],
                 StatusCodes.Status404NotFound));
 
+        if ((model.ExposePort.HasValue || model.AdditionalExposePorts is not null) && res.Type.IsContainer() &&
+            !ChallengePorts.Valid(model.ExposePort ?? res.ExposePort,
+                model.AdditionalExposePorts ?? res.AdditionalExposePorts))
+            return BadRequest(new RequestResponse(localizer[nameof(Resources.Program.InstanceRepository_InvalidPort)]));
+
         // NOTE: IsEnabled can only be updated outside the edit page
         if (model.IsEnabled is true && !res.IsEnabled && res.Type != ChallengeType.DynamicContainer)
         {
@@ -773,7 +779,7 @@ public class EditController(
 
         var user = await userAccessor.GetAsync(User);
 
-        var container = await containerService.CreateContainerAsync(
+        var container = await containerService.CreateChallengeContainerAsync(challenge.AdditionalExposePorts,
             new()
             {
                 TeamId = "admin",

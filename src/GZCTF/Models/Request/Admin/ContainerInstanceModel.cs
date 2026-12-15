@@ -50,6 +50,8 @@ public class ContainerInstanceModel
     /// </summary>
     public int Port { get; set; }
 
+    public ContainerEntry[]? Entries { get; set; }
+
     internal static ContainerInstanceModel FromContainer(Container container)
     {
         var team = container.GameInstance?.Participation.Team;
@@ -64,6 +66,7 @@ public class ContainerInstanceModel
             ExpectStopAt = container.ExpectStopAt,
             // fallback to host if public is null
             IP = container.PublicIP ?? container.IP,
+            Entries = container.GetEntries(),
             Port = container.PublicPort ?? container.Port
         };
 

@@ -86,6 +86,9 @@ public class TransferChallenge : IValidatableObject
         if (Container is null)
             yield return new ValidationResult("Container challenges must have container configuration",
                 [nameof(Container)]);
+        else if (!ChallengePorts.Valid(Container.ExposePort, Container.AdditionalExposePorts))
+            yield return new ValidationResult("Expected 1-16 distinct TCP ports in the range 1-65535.",
+                [nameof(Container.AdditionalExposePorts)]);
     }
 }
 
@@ -265,6 +268,8 @@ public class ContainerSection
     /// </summary>
     [Range(1, 65535, ErrorMessage = "Exposed port must be 1-65535")]
     public int ExposePort { get; set; } = 80;
+
+    public int[]? AdditionalExposePorts { get; set; }
 
     /// <summary>
     /// Container network mode

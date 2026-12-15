@@ -90,6 +90,9 @@ public class ChallengeUpdateModel
     /// </summary>
     public int? ExposePort { get; set; }
 
+    /// <summary>Additional TCP ports. Omit to keep the existing list, send [] to clear it.</summary>
+    public int[]? AdditionalExposePorts { get; set; }
+
     /// <summary>
     /// Container network mode
     /// </summary>

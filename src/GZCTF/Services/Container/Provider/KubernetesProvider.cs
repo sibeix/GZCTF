@@ -60,7 +60,7 @@ public class KubernetesProvider : IContainerProvider<Kubernetes, KubernetesMetad
         }
 
         _kubernetesMetadata.HostIp = new Uri(config.Host).Host;
-        _kubernetesClient = new Kubernetes(config);
+        _kubernetesClient = new Kubernetes(config, new KubernetesPortHandler());
 
         try
         {

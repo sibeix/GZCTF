@@ -110,6 +110,9 @@ public class ChallengeEditDetailModel
     /// </summary>
     public int? ExposePort { get; set; } = 80;
 
+    /// <summary>Additional TCP ports. Omit to keep the existing list, send [] to clear it.</summary>
+    public int[]? AdditionalExposePorts { get; set; }
+
     /// <summary>
     /// Container network mode
     /// </summary>
@@ -171,6 +174,7 @@ public class ChallengeEditDetailModel
             CPUCount = chal.CPUCount,
             StorageLimit = chal.StorageLimit,
             ExposePort = chal.ExposePort,
+            AdditionalExposePorts = chal.AdditionalExposePorts,
             NetworkMode = chal.NetworkMode,
             EnableTrafficCapture = chal.EnableTrafficCapture,
             DisableBloodBonus = chal.DisableBloodBonus,

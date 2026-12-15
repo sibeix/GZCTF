@@ -1,5 +1,6 @@
 ﻿using Docker.DotNet;
 using Docker.DotNet.BasicAuth;
+using Docker.DotNet.Handler.Abstractions;
 using Docker.DotNet.Models;
 using GZCTF.Models.Internal;
 using Microsoft.Extensions.Options;
@@ -62,11 +63,11 @@ public class DockerProvider : IContainerProvider<DockerClient, DockerMetadata>
         if (!string.IsNullOrEmpty(_dockerMeta.Config.Uri))
             builder = builder.WithEndpoint(new Uri(_dockerMeta.Config.Uri));
         
+        IAuthProvider auth = NoopAuthProvider.Instance;
         if (!string.IsNullOrEmpty(_dockerMeta.Config.UserName) && !string.IsNullOrEmpty(_dockerMeta.Config.Password))
-            builder = builder.WithAuthProvider(new BasicAuthCredentials(_dockerMeta.Config.UserName,
-                _dockerMeta.Config.Password));
-        
-        _dockerClient = builder.Build();
+            auth = new BasicAuthCredentials(_dockerMeta.Config.UserName, _dockerMeta.Config.Password);
+
+        _dockerClient = builder.WithAuthProvider(new DockerPortTransport(auth, _dockerMeta.ExposePort)).Build();
 
         var registries = registriesOptions.Value;
 

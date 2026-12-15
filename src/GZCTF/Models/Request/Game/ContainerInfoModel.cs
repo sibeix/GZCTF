@@ -22,12 +22,15 @@ public class ContainerInfoModel
     /// </summary>
     public string Entry { get; set; } = string.Empty;
 
+    public ContainerEntry[]? Entries { get; set; }
+
     internal static ContainerInfoModel FromContainer(Container container) =>
         new()
         {
             Status = container.Status,
             StartedAt = container.StartedAt,
             ExpectStopAt = container.ExpectStopAt,
+            Entries = container.GetEntries(),
             Entry = container.Entry
         };
 }

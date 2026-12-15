@@ -575,8 +575,10 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
     /// <summary>
     /// Test dynamic container challenge with flag retrieval
     /// </summary>
-    [Fact]
-    public async Task DynamicContainerChallenge_ShouldRetrieveFlagSuccessfully()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DynamicContainerChallenge_ShouldRetrieveFlagSuccessfully(bool multiPort)
     {
         // Create game
         var game = await TestDataSeeder.CreateGameAsync(factory.Services, "Dynamic Container Game", token: TestContext.Current.CancellationToken);
@@ -597,7 +599,8 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
                 Category = ChallengeCategory.Misc,
                 Type = ChallengeType.DynamicContainer,
                 ContainerImage = "ghcr.io/gzctf/challenge-base/echo:latest",
-                ExposePort = 70,
+                ExposePort = multiPort ? 8080 : 70,
+                AdditionalExposePorts = multiPort ? [70] : null,
                 FlagTemplate = "flag{The quick brown fox jumps over the lazy dog}",
                 Hints = [],
                 IsEnabled = true,
@@ -654,6 +657,16 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
                 insEntry.ValueKind == JsonValueKind.String)
             {
                 entry = insEntry.GetString() ?? string.Empty;
+                Assert.Equal(containerInfo.GetProperty("entry").GetString(), entry);
+                if (multiPort)
+                {
+                    var entries = context.GetProperty("instanceEntries");
+                    Assert.Equal(containerInfo.GetProperty("entries").GetRawText(), entries.GetRawText());
+                    Assert.Equal(2, entries.GetArrayLength());
+                    Assert.Equal(entry, entries[0].GetProperty("entry").GetString());
+                    Assert.Equal(70, entries[1].GetProperty("port").GetInt32());
+                    entry = entries[1].GetProperty("entry").GetString()!;
+                }
             }
 
             break;
@@ -671,7 +684,7 @@ public class AdvancedGameMechanicsTests(GZCTFApplicationFactory factory, ITestOu
         Assert.Equal(game.Id.ToString(), envVars["GZCTF_GAME_ID"]);
 
         // 5. Fetch the flag
-        var flag = await ContainerHelper.FetchFlag(entry, factory.Server);
+        var flag = await ContainerHelper.FetchFlag(entry, factory.Server, targetPort: multiPort ? 70 : null);
         Assert.NotNull(flag);
         Assert.StartsWith("flag{", flag);
         Assert.Equal(flag, envVars["GZCTF_FLAG"]);

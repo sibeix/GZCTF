@@ -68,6 +68,8 @@ public class GameChallenge : Challenge
         StorageLimit = model.StorageLimit ?? StorageLimit;
         ContainerImage = model.ContainerImage?.Trim() ?? ContainerImage;
         ExposePort = model.ExposePort ?? ExposePort;
+        if (model.AdditionalExposePorts is { } extra)
+            AdditionalExposePorts = extra.Length == 0 ? null : extra;
         NetworkMode = model.NetworkMode ?? NetworkMode;
         OriginalScore = model.OriginalScore ?? OriginalScore;
         MinScoreRate = model.MinScoreRate ?? MinScoreRate;

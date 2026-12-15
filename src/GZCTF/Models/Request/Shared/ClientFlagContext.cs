@@ -12,6 +12,9 @@ public class ClientFlagContext
     /// </summary>
     public string? InstanceEntry { get; set; }
 
+    /// <summary>All TCP endpoints, primary first, for multi-port instances.</summary>
+    public ContainerEntry[]? InstanceEntries { get; set; }
+
     /// <summary>
     /// Attachment URL
     /// </summary>

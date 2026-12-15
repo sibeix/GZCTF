@@ -140,14 +140,15 @@ public static class ContainerHelper
     /// </summary>
     /// <param name="entry">Container entry (GUID for proxy mode, IP:Port for direct mode)</param>
     /// <param name="server">TestServer for proxy mode (from factory.Server)</param>
+    /// <param name="targetPort">Optional internal TCP port for proxy mode</param>
     /// <param name="isNoInst">Use NoInst proxy endpoint (for admin test containers)</param>
     /// <returns></returns>
     public static async Task<string?> FetchFlag(string entry, TestServer? server = null,
-        bool isNoInst = false)
+        bool isNoInst = false, int? targetPort = null)
     {
         // If entry is a GUID and server is provided, use proxy mode
         if (Guid.TryParse(entry, out var containerId) && server is not null)
-            return await FetchFlagViaProxy(server, containerId, isNoInst);
+            return await FetchFlagViaProxy(server, containerId, isNoInst, targetPort);
 
         Console.WriteLine($@"🔍 Fetching flag from container entry: {entry}");
 
@@ -194,7 +195,7 @@ public static class ContainerHelper
     /// Fetch flag via platform WebSocket proxy
     /// </summary>
     private static async Task<string?> FetchFlagViaProxy(TestServer server, Guid containerId,
-        bool isNoInst)
+        bool isNoInst, int? targetPort)
     {
         var path = isNoInst
             ? $"api/Proxy/NoInst/{containerId}"
@@ -202,7 +203,10 @@ public static class ContainerHelper
 
         Console.WriteLine($@"🔍 Fetching flag via WebSocket proxy: {path}");
 
-        var wsUrl = new UriBuilder("127.0.0.1:8080") { Scheme = "ws", Path = path }.Uri;
+        var wsUrl = new UriBuilder("127.0.0.1:8080")
+        {
+            Scheme = "ws", Path = path, Query = targetPort is null ? "" : $"port={targetPort}"
+        }.Uri;
         var wsClient = server.CreateWebSocketClient();
 
         for (var attempt = 0; attempt < 10; attempt++)
@@ -215,7 +219,10 @@ public static class ContainerHelper
                 var result = await ws.ReceiveAsync(buffer, CancellationToken.None);
                 var flag = Encoding.UTF8.GetString(buffer, 0, result.Count).Trim();
 
-                await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, string.Empty, CancellationToken.None);
+                // The one-shot echo service closes immediately after its reply. Send our close frame
+                // without waiting for a second receive on an already-disposed TestServer peer.
+                if (ws.State == WebSocketState.Open)
+                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, string.Empty, CancellationToken.None);
 
                 Console.WriteLine($@"✅ Successfully retrieved flag via proxy: {flag}");
                 return flag;
