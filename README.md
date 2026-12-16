@@ -7,7 +7,7 @@
 
 > **[Multi-port fork · 多端口分支](./MULTIPORT.zh.md)** based on upstream v1.10.1. Configure up to 16 TCP ports per challenge in the admin panel. Players see a single heading with one public address per row. Existing single-port challenges keep their original entry.
 >
-> Image `sibei/gzctf:v1.10.1-multiport.2` · [Docker Hub](https://hub.docker.com/r/sibei/gzctf) · [部署、升级与回退](./MULTIPORT.zh.md) · [Check upstream changes](https://github.com/sibeix/GZCTF/compare/feature/multi-port...GZTimeWalker:develop). The badges and release instructions below refer to upstream.
+> Image `sibei/gzctf:latest` · [Docker Hub](https://hub.docker.com/r/sibei/gzctf) · [部署、升级与回退](./MULTIPORT.zh.md) · [KVM on K3s](./scripts/k3s-kvm/) · [Check upstream changes](https://github.com/sibeix/GZCTF/compare/feature/multi-port...GZTimeWalker:develop). The badges and release instructions below refer to upstream.
 
 [![publish](https://github.com/GZTimeWalker/GZCTF/actions/workflows/ci.yml/badge.svg)](https://github.com/GZTimeWalker/GZCTF/actions/workflows/ci.yml)
 ![version](https://img.shields.io/github/v/release/GZTimeWalker/GZCTF?include_prereleases&label=version)

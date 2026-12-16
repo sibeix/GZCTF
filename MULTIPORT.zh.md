@@ -4,12 +4,12 @@
 
 ## 替换官方镜像
 
-升级前备份 PostgreSQL 和原有文件目录，记录原镜像的摘要。只替换 Compose 中应用服务的镜像，保留数据库、环境变量、端口、挂载、外部集群和网络配置。固定版本便于回退。
+升级前备份 PostgreSQL 和原有文件目录，记录原镜像的摘要。只替换 Compose 中应用服务的镜像，保留数据库、环境变量、端口、挂载、外部集群和网络配置。示例使用 `latest` 跟随分支发布。需要固定版本时，可使用 Docker Hub 上的版本标签或镜像摘要。
 
 ```yaml
 services:
   gzctf:
-    image: sibei/gzctf:v1.10.1-multiport.3
+    image: sibei/gzctf:latest
 ```
 
 ```sh

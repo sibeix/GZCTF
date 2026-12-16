@@ -7,7 +7,7 @@
 
 > **[多端口分支](./MULTIPORT.zh.md)** 基于官方 v1.10.1。管理员可给一道容器题配置最多 16 个 TCP 端口。选手在一个“实例入口”标题下看到多行访问地址，容器内端口只在管理端显示。旧题目保留原单端口入口。
 >
-> 分支镜像 `sibei/gzctf:v1.10.1-multiport.3` · [Docker Hub](https://hub.docker.com/r/sibei/gzctf) · [部署、升级与回退](./MULTIPORT.zh.md) · [查看尚未合并的官方提交](https://github.com/sibeix/GZCTF/compare/feature/multi-port...GZTimeWalker:develop)。下方徽章和发布说明属于上游项目。
+> 分支镜像 `sibei/gzctf:latest` · [Docker Hub](https://hub.docker.com/r/sibei/gzctf) · [部署、升级与回退](./MULTIPORT.zh.md) · [K3s 虚拟化支持](./scripts/k3s-kvm/) · [查看尚未合并的官方提交](https://github.com/sibeix/GZCTF/compare/feature/multi-port...GZTimeWalker:develop)。下方徽章和发布说明属于上游项目。
 
 [![publish](https://github.com/GZTimeWalker/GZCTF/actions/workflows/ci.yml/badge.svg)](https://github.com/GZTimeWalker/GZCTF/actions/workflows/ci.yml)
 ![version](https://img.shields.io/github/v/release/GZTimeWalker/GZCTF?include_prereleases&label=version)
