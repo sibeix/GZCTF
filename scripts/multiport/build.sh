@@ -35,17 +35,13 @@ run_container_tests k3s "$player_tests"
 run_container_tests k3s "$admin_tests"
 
 cd GZCTF
-for arch in amd64 arm64; do
-    rid=linux-musl-arm64
-    if [[ "$arch" == amd64 ]]; then rid=linux-musl-x64; fi
-    dotnet publish GZCTF.csproj -c Release -r "$rid" --no-self-contained \
-        -o "$work/context/publish/$arch"
-    test -s "$work/context/publish/$arch/wwwroot/index.html"
-    test -s "$work/context/publish/$arch/libSkiaSharp.so"
-done
+dotnet publish GZCTF.csproj -c Release -r linux-musl-x64 --no-self-contained \
+    -o "$work/context/publish/amd64"
+test -s "$work/context/publish/amd64/wwwroot/index.html"
+test -s "$work/context/publish/amd64/libSkiaSharp.so"
 cd "$work/source"
 cp LICENSE.txt LICENSE_ADDENDUM.txt NOTICE PROPRIETARY_COMPONENTS.md TRADEMARKS.md license/*.txt "$work/context/notices/"
-docker buildx build --platform linux/amd64,linux/arm64 --load --provenance=false \
+docker buildx build --platform linux/amd64 --load --provenance=false \
     --build-arg REVISION="$revision" --build-arg VERSION="$version" --build-arg BUILD_TIME="$VITE_APP_BUILD_TIMESTAMP" \
     -f scripts/multiport/Dockerfile -t "$image" "$work/context"
 echo "Built $image ($revision). Verify the upgrade on a test deployment before pushing."

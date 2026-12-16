@@ -53,12 +53,12 @@ git log --oneline HEAD..FETCH_HEAD
 
 保留 `develop` 作为上游基线，在 `feature/multi-port` 合并官方更新。只向自己的 origin 推送。若上游新增迁移，检查迁移顺序、快照及已部署的迁移历史，不要删除已上线的迁移。对比 `PROPRIETARY_COMPONENTS.md` 中的文件与上游版本，保持原样。
 
-构建机需有 Git、匹配 `src/global.json` 的 .NET SDK、Node 24 或更高版本、pnpm、libpcap 和可运行 K3s 的 Docker。Buildx 需要支持本地加载多架构镜像的 containerd 镜像存储。构建脚本只打包提交内容，更新上游版本时同步更新 `scripts/multiport/Dockerfile` 的官方基础镜像版本和摘要。先提交改动，再从仓库根目录运行以下命令。
+构建机需有 Git、匹配 `src/global.json` 的 .NET SDK、Node 24 或更高版本、pnpm、libpcap 和可运行 K3s 的 Docker。当前发布目标为 Linux amd64，Buildx 使用 `--load` 将构建结果加载到本地 Docker 镜像。构建脚本只打包提交内容，更新上游版本时同步更新 `scripts/multiport/Dockerfile` 的官方基础镜像版本和摘要。先提交改动，再从仓库根目录运行以下命令。
 
 ```sh
 bash scripts/multiport/build.sh v1.10.1-multiport.3
 ```
 
-脚本先运行前端检查、单元测试、完整本地集成测试和 Docker 直连、K3s 的容器回归测试，再发布两个架构并在本地构建镜像。任一命令失败即停止。构建保留官方运行时和健康检查。官方默认编译继续使用 ImageSharp 4 和相应的授权，分支脚本启用可选的 `UseSkiaSharp=true` 处理图片，保留 GIF，其他图片缩放并转换为 WebP。编解码结果可能有细微差别。此路径限制解码和输出各为 4000 万像素。
+脚本先运行前端检查、单元测试、完整本地集成测试和 Docker 直连、K3s 的容器回归测试，再发布 linux/amd64 并在本地构建镜像。任一命令失败即停止。构建保留官方运行时和健康检查。官方默认编译继续使用 ImageSharp 4 和相应的授权，分支脚本启用可选的 `UseSkiaSharp=true` 处理图片，保留 GIF，其他图片缩放并转换为 WebP。编解码结果可能有细微差别。此路径限制解码和输出各为 4000 万像素。
 
 推送前在测试机用原镜像创建单端口实例，原地换镜像后复查入口，验证三个实际监听端口、保存、重启、清空及销毁。核对数据库迁移、头像、健康检查及版本信息。验收通过后再执行 `docker push sibei/gzctf:<新版本>`，发布新版本时使用新的不可混淆标签。构建脚本本身不推送镜像。
