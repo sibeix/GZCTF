@@ -486,7 +486,7 @@ const GameChallengeEdit: FC = () => {
         )}
         {isContainer && (
           <Grid columns={12}>
-            <Grid.Col span={8}>
+            <Grid.Col span={12}>
               <Group justify="space-between" align="flex-end">
                 <TextInput
                   label={t('admin.content.games.challenges.container_image')}
@@ -534,7 +534,7 @@ const GameChallengeEdit: FC = () => {
                 onChange={(event) => setExtraPorts(event.currentTarget.value)}
               />
             </Grid.Col>
-            <Grid.Col span={4}>
+            <Grid.Col span={12}>
               <InstanceEntry
                 test
                 label={`${challenge?.title} @ ${game?.title} (test)`}

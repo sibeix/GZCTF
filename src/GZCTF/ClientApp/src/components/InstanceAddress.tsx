@@ -18,6 +18,7 @@ interface InstanceAddressProps {
   entryIndex?: number
   adminPort?: number | null
   isPreview?: boolean
+  compactLabel?: boolean
   label?: string
 }
 
@@ -26,6 +27,7 @@ export const InstanceAddress: FC<InstanceAddressProps> = ({
   entryIndex = 0,
   adminPort,
   isPreview,
+  compactLabel,
   label,
 }) => {
   const { t } = useTranslation()
@@ -95,8 +97,9 @@ export const InstanceAddress: FC<InstanceAddressProps> = ({
       label={
         (primary || isPreview) && (
           <Text size="sm" fw="bold">
-            {entryLabel}
-            {isPreview && adminPort && ' · TCP ' + adminPort}
+            {compactLabel && adminPort
+              ? 'TCP ' + adminPort
+              : entryLabel + (isPreview && adminPort ? ' · TCP ' + adminPort : '')}
           </Text>
         )
       }

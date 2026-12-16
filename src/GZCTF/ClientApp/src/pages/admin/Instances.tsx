@@ -9,6 +9,7 @@ import {
   ScrollArea,
   Select,
   SelectProps,
+  SimpleGrid,
   Table,
   Text,
   Tooltip,
@@ -267,28 +268,31 @@ const Instances: FC = () => {
                       </Table.Td>
                       <Table.Td>
                         {inst.entries?.length ? (
-                          inst.entries.map(({ entry, port }, index) => {
-                            const address = entry === inst.containerGuid ? getProxyUrl(entry, false, index) : entry
-                            return (
-                              <Tooltip key={port} label={t('common.button.copy')} withArrow position="left">
-                                <Text
-                                  size="sm"
-                                  ff="monospace"
-                                  className={tableClasses.clickable}
-                                  onClick={() => {
-                                    clipBoard.copy(address)
-                                    showNotification({
-                                      color: 'teal',
-                                      message: t('admin.notification.instances.entry_copied'),
-                                      icon: <Icon path={mdiCheck} size={1} />,
-                                    })
-                                  }}
-                                >
-                                  TCP {port} → {address}
-                                </Text>
-                              </Tooltip>
-                            )
-                          })
+                          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing={4}>
+                            {inst.entries.map(({ entry, port }, index) => {
+                              const address = entry === inst.containerGuid ? getProxyUrl(entry, false, index) : entry
+                              return (
+                                <Tooltip key={port} label={t('common.button.copy')} withArrow position="left">
+                                  <Text
+                                    size="sm"
+                                    ff="monospace"
+                                    className={tableClasses.clickable}
+                                    style={{ whiteSpace: 'normal', textWrap: 'wrap', overflowWrap: 'anywhere' }}
+                                    onClick={() => {
+                                      clipBoard.copy(address)
+                                      showNotification({
+                                        color: 'teal',
+                                        message: t('admin.notification.instances.entry_copied'),
+                                        icon: <Icon path={mdiCheck} size={1} />,
+                                      })
+                                    }}
+                                  >
+                                    TCP {port} → {address}
+                                  </Text>
+                                </Tooltip>
+                              )
+                            })}
+                          </SimpleGrid>
                         ) : (
                           <Tooltip label={t('common.button.copy')} withArrow position="left">
                             <Text

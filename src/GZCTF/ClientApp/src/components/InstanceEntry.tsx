@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useDebouncedCallback, useDebouncedState } from '@mantine/hooks'
 import { showNotification } from '@mantine/notifications'
 import { mdiCheck, mdiExclamation } from '@mdi/js'
@@ -133,16 +133,37 @@ export const InstanceEntry: FC<InstanceEntryProps> = (props) => {
   return (
     <Stack gap="sm" w="100%">
       {context.instanceEntries?.length ? (
-        context.instanceEntries.map(({ entry, port }, index) => (
-          <InstanceAddress
-            key={entry + '/' + index}
-            instanceEntry={entry}
-            entryIndex={index}
-            adminPort={isPreview ? port : undefined}
-            isPreview={isPreview}
-            label={label && label + ' #' + (index + 1)}
-          />
-        ))
+        isPreview ? (
+          <>
+            <Text size="sm" fw="bold">
+              {t('challenge.content.instance.entry.label')}
+            </Text>
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, w18: 4 }} spacing="sm" verticalSpacing="xs">
+              {context.instanceEntries.map(({ entry, port }, index) => (
+                <InstanceAddress
+                  key={entry + '/' + index}
+                  instanceEntry={entry}
+                  entryIndex={index}
+                  adminPort={port}
+                  isPreview
+                  compactLabel
+                  label={label && label + ' #' + (index + 1)}
+                />
+              ))}
+            </SimpleGrid>
+          </>
+        ) : (
+          <Stack gap="xs">
+            {context.instanceEntries.map(({ entry }, index) => (
+              <InstanceAddress
+                key={entry + '/' + index}
+                instanceEntry={entry}
+                entryIndex={index}
+                label={label && label + ' #' + (index + 1)}
+              />
+            ))}
+          </Stack>
+        )
       ) : (
         <InstanceAddress instanceEntry={context.instanceEntry!} isPreview={isPreview} label={label} />
       )}
