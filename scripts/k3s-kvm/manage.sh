@@ -6,11 +6,26 @@ namespace=gzctf-challenges
 policy=gzctf-kvm-by-tag
 node=node1
 
-fail() { echo "$*" >&2; exit 1; }
+green= red= cyan= reset=
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+    green=$(printf '\033[32m')
+    red=$(printf '\033[31m')
+    cyan=$(printf '\033[1;36m')
+    reset=$(printf '\033[0m')
+fi
+
+heading() { printf '\n%s── %s ──%s\n' "$cyan" "$1" "$reset"; }
+ok() { printf '  %s[通过]%s %s\n' "$green" "$reset" "$1"; }
+error() { printf '  %s[失败]%s %s\n' "$red" "$reset" "$1" >&2; }
+fail() { error "$1"; exit 1; }
 
 usage() {
-    echo '用法: sh manage.sh install [--max 台数] | check | remove'
-    echo '安装仅设置 KVM 并发上限。CPU 和内存由 GZCTF 按题目配置。'
+    heading 'GZCTF · K3s 虚拟化管理'
+    echo '  sh manage.sh install             安装或更新，交互设置并发数'
+    echo '  sh manage.sh install --max 30    设置并发上限为 30 台'
+    echo '  sh manage.sh check               查看集群、题目实例与模拟检查'
+    echo '  sh manage.sh remove              卸载准入策略和设备插件'
+    echo '  CPU 和内存上限由 GZCTF 后台按题目配置。'
 }
 
 validate_max() {
@@ -78,29 +93,89 @@ EOF
     ) || return 1
     expected="$expected_devices 10m $cpu_limit 32Mi $memory_limit 12Gi 2 GZCTF_CHALLENGE_ID=46"
     if [ "$result" != "$expected" ]; then
-        printf '检查失败 %s\n预期 %s\n实际 %s\n' "$image" "$expected" "$result" >&2
+        error "$image 的准入结果与预期不符"
+        printf '    预期  %s\n    实际  %s\n' "$expected" "$result" >&2
         return 1
     fi
-    printf '通过 %s  CPU %s  内存 %s\n' "$image" "$cpu_limit" "$memory_limit"
+    ok "$image"
+    printf '         CPU %-6s  内存 %-8s  %s\n' "$cpu_limit" "$memory_limit" "$5"
+}
+
+instances() {
+    heading "实际题目实例 · $namespace"
+    # 只选择供展示的字段，避免把 Flag、密钥或环境变量写入终端。
+    rows=$(kubectl get pods -n "$namespace" -l gzctf.gzti.me/ChallengeId -o go-template='
+{{- range .items -}}
+  {{- $pod := . -}}
+  {{- range .spec.containers -}}
+    {{- $limits := .resources.limits -}}
+    {{- printf "%s|%s|%s|%v|%s|" $pod.metadata.name $pod.status.phase (index $pod.metadata.labels "gzctf.gzti.me/ChallengeId") (index $pod.metadata.labels "gzctf.gzti.me/TeamId") .image -}}
+    {{- if $limits -}}
+      {{- printf "%v|%v|%v|%v|%v|" $limits.cpu $limits.memory (index $limits "ephemeral-storage") (index $limits "devic.es/kvm") (index $limits "devic.es/tun") -}}
+    {{- else -}}-|-|-|-|-|{{- end -}}
+    {{- range .securityContext.capabilities.add -}}{{.}} {{end -}}|
+    {{- range $i, $port := .ports -}}{{if $i}}, {{end}}{{$port.containerPort}}{{end -}}|
+    {{- if .resources.requests -}}{{printf "%v|%v" .resources.requests.cpu .resources.requests.memory}}{{else}}-|-{{end -}}
+    {{- "\n" -}}
+  {{- end -}}
+{{- end -}}') || return 1
+    printf '%s\n' "$rows" | awk -F '|' '
+        function display(v) { return v == "" || v == "<nil>" ? "-" : v }
+        NF >= 12 && ($5 ~ /:[^\/@:]+-kvm(@sha256:[0-9a-fA-F]+)?$/ || $9+0 > 0 || $10+0 > 0) {
+            n++
+            if ($2 == "Running") running++
+            if ($2 == "Pending") pending++
+            printf "  [%s] %s   题目 %s   队伍 %s\n", $2, $1, $3, display($4)
+            printf "    镜像      %s\n", $5
+            printf "    调度请求  CPU %s   内存 %s\n", display($13), display($14)
+            printf "    容器上限  CPU %s   内存 %s   临时存储 %s\n", display($6), display($7), display($8)
+            printf "    设备申请  KVM %d   TUN %d   NET_ADMIN %s   容器端口 %s\n", $9+0, $10+0, ($11 ~ /(^| )NET_ADMIN( |$)/ ? "有" : "无"), display($12)
+        }
+        END {
+            if (n) printf "  共 %d 个虚拟化实例，运行中 %d，等待中 %d。\n", n, running, pending
+            else print "  当前没有虚拟化题目实例。"
+        }' || return 1
+    echo '  这里显示 Pod 配置。Windows 实际规格取决于镜像启动参数。'
 }
 
 check() {
-    kubectl get node "$node" -o custom-columns='NODE:.metadata.name,KVM:.status.allocatable.devic\.es/kvm,TUN:.status.allocatable.devic\.es/tun' || return 1
-    devices_ready || { echo "预期 KVM、TUN 各 $max 个配额。" >&2; return 1; }
+    heading 'GZCTF · K3s 虚拟化自检'
+    printf '  节点      %s     并发上限  %s 台（管理员和选手共享）\n' "$node" "$max"
+    failed=0
+    if devices_ready; then
+        ok "节点设备配额    KVM $max    TUN $max"
+    else
+        error "节点报告的 KVM、TUN 配额为 ${counts:-未知}，预期各 $max。"
+        failed=1
+    fi
+    instances || { error "读取题目实例失败，请检查 Pod 列表权限。"; failed=1; }
+
+    heading '模拟准入检查 · 测试样例'
+    echo '  仅提交服务端 dry-run，核对设备、权限及原有配置。'
+    echo '  样例请求  CPU 10m   内存 32Mi   存储上限 12Gi   TCP 80 / 3389'
     enabled='1 1 1 1 [NET_ADMIN]'
     disabled='<no value> <no value> <no value> <no value> <no value>'
-    verify sibei/nemesiis:latest-kvm "$enabled" 4 4Gi || return 1
-    verify registry.example.org:5000/other/test:v2-kvm "$enabled" 1500m 2560Mi || return 1
-    verify other/test-kvm:latest "$disabled" 4 4Gi || return 1
-    verify other/test:latest-kvm-debug "$disabled" 1500m 2560Mi || return 1
-    echo "虚拟化实例并发上限 $max 台，CPU 和内存沿用 GZCTF 题目设置。"
+    passed=0
+    if verify sibei/nemesiis:latest-kvm "$enabled" 4 4Gi 'KVM + TUN + NET_ADMIN'; then passed=$((passed+1)); fi
+    if verify registry.example.org:5000/other/test:v2-kvm "$enabled" 1500m 2560Mi 'KVM + TUN + NET_ADMIN'; then passed=$((passed+1)); fi
+    if verify other/test-kvm:latest "$disabled" 4 4Gi '普通容器'; then passed=$((passed+1)); fi
+    if verify other/test:latest-kvm-debug "$disabled" 1500m 2560Mi '普通容器'; then passed=$((passed+1)); fi
+    heading '检查结果'
+    if [ "$failed" -eq 0 ] && [ "$passed" -eq 4 ]; then
+        ok "设备配额正常，模拟准入 $passed/4 通过。"
+    else
+        error "模拟准入 $passed/4 通过，请查看上方失败项。"
+        return 1
+    fi
 }
 
 install() {
+    heading '安装或更新 · GZCTF KVM'
     test -c /dev/kvm && test -c /dev/net/tun || fail "在 $node 上检查 /dev/kvm 和 /dev/net/tun。"
-    kubectl get ns "$namespace" -o name
-    kubectl get node "$node" -o name
+    kubectl get ns "$namespace" -o name >/dev/null
+    kubectl get node "$node" -o name >/dev/null
     current_max
+    printf '  节点  %s   命名空间  %s   当前并发  %s\n' "$node" "$namespace" "${old_max:-未安装}"
     configure "$@"
     if [ -z "$old_max" ]; then
         existing=$(kubectl get node "$node" -o go-template='{{range $k, $v := .status.allocatable}}{{if and (ne $v "0") (or (eq $k "devic.es/kvm") (eq $k "devic.es/tun"))}}{{$k}} {{end}}{{end}}')
@@ -118,18 +193,22 @@ install() {
     if grep -Eq 'vmCpu|vmMemoryMi|CPU_CORES|RAM_SIZE' 02-policy.yaml; then
         fail "检测到旧版资源策略，请一起更新 02-policy.yaml。"
     fi
-    kubectl apply --dry-run=server -f "$work/devices.yaml" -f 02-policy.yaml
-    kubectl apply -f "$work/devices.yaml"
-    kubectl -n kube-system rollout status ds/"$name" --timeout=180s
+    heading "更新设备和策略 · 最多 $max 台"
+    kubectl apply --dry-run=server -f "$work/devices.yaml" -f 02-policy.yaml >/dev/null
+    ok "服务端清单校验"
+    kubectl apply -f "$work/devices.yaml" >/dev/null
+    kubectl -n kube-system rollout status ds/"$name" --timeout=180s >/dev/null
     retries=45
     until devices_ready; do
         retries=$((retries-1))
         [ "$retries" -gt 0 ] || fail "配额未更新到 $max，请检查插件日志。"
         sleep 2
     done
-    kubectl apply -f 02-policy.yaml
+    ok "KVM 和 TUN 配额已就绪"
+    kubectl apply -f 02-policy.yaml >/dev/null
+    ok "按 -kvm 标签分配设备的策略已应用"
     sleep 2
-    check || fail "检查未通过，请核对 GZCTF 和 kubectl 的 API 用户身份及策略状态。"
+    check
 }
 
 action=${1:-}
@@ -143,11 +222,13 @@ case "$action" in
         check
         ;;
     remove)
+        heading '卸载 · GZCTF KVM'
         active=$(active_pods)
         [ -z "$active" ] || fail "请先关闭使用这些设备的实例 $active"
         kubectl delete mutatingadmissionpolicybinding "$policy" --ignore-not-found
         kubectl delete mutatingadmissionpolicy "$policy" --ignore-not-found
         kubectl delete -f 01-devices.yaml --ignore-not-found
+        ok "卸载完成"
         ;;
     -h|--help) usage ;;
     *) usage >&2; exit 2 ;;
