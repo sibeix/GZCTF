@@ -34,13 +34,6 @@ spec:
   variables:
     - name: c
       expression: object.spec.containers[0]
-    # manage.sh 渲染下面两个整数。直接应用原清单时 0 表示沿用题目与镜像配置。
-    - name: vmCpu
-      expression: "0"
-    - name: vmMemoryMi
-      expression: "0"
-    - name: envNames
-      expression: 'has(variables.c.env) ? variables.c.env.map(e, e.name) : []'
   mutations:
     # 当前 GZCTF 总会写入 resources。兼容省略 requests 或 limits 的 Pod。
     - patchType: JSONPatch
@@ -66,34 +59,6 @@ spec:
             JSONPatch{op:"add", path:"/spec/containers/0/resources/limits/devic.es~1tun", value:"1"},
             JSONPatch{op:"add", path:"/spec/containers/0/resources/requests/devic.es~1tun", value:"1"}
           ]
-    - patchType: JSONPatch
-      jsonPatch:
-        expression: >-
-          variables.vmCpu == 0 ? [] : [
-            JSONPatch{op:"add", path:"/spec/containers/0/resources/requests/cpu", value:string(variables.vmCpu)},
-            JSONPatch{op:"add", path:"/spec/containers/0/resources/limits/cpu", value:string(variables.vmCpu)},
-            JSONPatch{op:"add", path:"/spec/containers/0/resources/requests/memory", value:string(variables.vmMemoryMi + 1024) + "Mi"},
-            JSONPatch{op:"add", path:"/spec/containers/0/resources/limits/memory", value:string(variables.vmMemoryMi + 1024) + "Mi"}
-          ]
-    # 仅替换这两个变量，避免 value 与原有的 valueFrom 同时出现。
-    - patchType: JSONPatch
-      jsonPatch:
-        expression: >-
-          variables.vmCpu == 0 ? [] :
-          (size(variables.envNames) == 0 ?
-            [JSONPatch{op:"add", path:"/spec/containers/0/env", value:[
-              Object.spec.containers.env{name:"CPU_CORES", value:string(variables.vmCpu)},
-              Object.spec.containers.env{name:"RAM_SIZE", value:string(variables.vmMemoryMi) + "M"}
-            ]}] :
-            ["CPU_CORES", "RAM_SIZE"].map(key,
-              JSONPatch{
-                op: key in variables.envNames ? "replace" : "add",
-                path:"/spec/containers/0/env/" + (key in variables.envNames ? string(variables.envNames.indexOf(key)) : "-"),
-                value:Object.spec.containers.env{
-                  name:key,
-                  value:key == "CPU_CORES" ? string(variables.vmCpu) : string(variables.vmMemoryMi) + "M"
-                }
-              }))
     - patchType: JSONPatch
       jsonPatch:
         expression: >-
